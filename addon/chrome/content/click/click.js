@@ -1538,11 +1538,17 @@ Tabmix.allTabs = {
         return row;
       };
 
+      const TabsPanelClass =
+        Tabmix.isVersion(1630) ?
+          ChromeUtils.importESModule("moz-src:///browser/components/tabbrowser/TabsList.sys.mjs")
+            .TabsPanel
+        : TabsPanel;
+
       // TabsListBase class
       // modify _populateDOM and _populate add _tabmix_sortTabs
 
       /** @type {MockedGeckoTypes.TabsListBase} */
-      const TabsListBase = Object.getPrototypeOf(TabsPanel.prototype);
+      const TabsListBase = Object.getPrototypeOf(TabsPanelClass.prototype);
 
       if (Tabmix.isVersion(1350)) {
         TabsListBase._tabmix_sortTabs = function () {
