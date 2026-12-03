@@ -5,8 +5,8 @@ minimumReleaseAgeExclude:
   - 'typescript'
   - 'typescript-eslint'
   - '@typescript-eslint/*'
-  - fast-uri@3.1.9
-  - minimatch@11.0.3
+  - minimatch@11.0.10
+  - cross-spawn@7.1.2
   - '@isaacs/nonrecursive-glob-match@1.0.3'
 
 catalog:
@@ -14,7 +14,8 @@ catalog:
 
 overrides:
   eslint: 'catalog:'
-  minimatch: '>=11.0.1'
+  minimatch: '>=11.0.8'
+  cross-spawn@7: '>=7.1.0 <8.0.0'
 
 blockExoticSubdeps: true
 trustPolicy: no-downgrade
