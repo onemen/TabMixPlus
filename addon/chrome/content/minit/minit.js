@@ -2,7 +2,7 @@
 "use strict";
 
 /** Drag and Drop observers */
-/** @type {TabmixDNDObserver} */
+/** @type {TabmixDNDObserver & {PageThumbs: typeof PageThumbs}} */
 var TMP_tabDNDObserver = {
   draglink: "",
   LinuxMarginEnd: 0,
@@ -22,6 +22,14 @@ var TMP_tabDNDObserver = {
     userTriggeredContext: s => ({isUserTriggered: true, telemetrySource: s ?? "unknown"}),
     // @ts-expect-error
     METRIC_SOURCE: {},
+  },
+
+  get PageThumbs() {
+    return Tabmix.isVersion(1630) ?
+        Tabmix.lazyGetter(this, "PageThumbs", () => {
+          return ChromeUtils.importESModule("resource://gre/modules/PageThumbs.sys.mjs").PageThumbs;
+        })
+      : PageThumbs;
   },
 
   init: function TMP_tabDNDObserver_init() {
@@ -1248,7 +1256,7 @@ var TMP_tabDNDObserver = {
     const captureListener = function () {
       event.dataTransfer.updateDragImage(toDrag, dragImageOffsetX, dragImageOffsetY);
     };
-    PageThumbs.captureToCanvas(tab.linkedBrowser, tabbrowserTabs._dndCanvas)
+    TMP_tabDNDObserver.PageThumbs.captureToCanvas(tab.linkedBrowser, tabbrowserTabs._dndCanvas)
       .then(captureListener)
       .catch(e => console.error(e));
   },

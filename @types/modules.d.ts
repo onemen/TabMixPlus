@@ -167,6 +167,7 @@ interface TabmixKnownModules {
   "resource://gre/modules/PrivateBrowsingUtils.sys.mjs": {PrivateBrowsingUtils: MockedExports.PrivateBrowsingUtils};
   "resource://gre/modules/WebNavigation.sys.mjs": {WebNavigationManager: MockedExports.WebNavigationManager};
   "resource://gre/modules/XPCOMUtils.sys.mjs": typeof MockedExports.XPCOMUtilsSYSMJS;
+  "resource://gre/modules/PageThumbs.sys.mjs": {PageThumbs: typeof PageThumbs};
 
   "moz-src:///browser/components/places/PlacesUIUtils.sys.mjs": {PlacesUIUtils: MockedGeckoTypes.PlacesUIUtils};
   "moz-src:///browser/components/tabbrowser/OpenInTabsUtils.sys.mjs": {OpenInTabsUtils: MockedExports.OpenInTabsUtils};
