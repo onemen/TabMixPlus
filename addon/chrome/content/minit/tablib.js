@@ -960,7 +960,7 @@ Tabmix.tablib = {
          * Starting Firefox 138, Firefox uses private property #keepTabSizeLocked
          * the property is set to true when dragging tabs by startTabDrag that we
          * don't modify, because it uses other private methods and properties.
-         * we use `tab._dragData.expandGroupOnDrop` to initialize the value of
+         * we use the dragged tab's drag data `expandGroupOnDrop` to initialize the value of
          * our _keepTabSizeLocked in on_dragstart, we reset our _keepTabSizeLocked
          * back to false in on_drop.since #keepTabSizeLocked is never set to false
          * we can not use Tabmix.originalFunctions._unlockTabSizing

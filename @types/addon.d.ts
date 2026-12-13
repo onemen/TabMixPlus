@@ -223,6 +223,9 @@ interface TabmixDNDObserver {
   _multirowMargin: number;
   _multiselectStacking: boolean;
   _cachedDnDValue: boolean | null;
+  _dndCanvas: HTMLCanvasElement | null;
+  _dndPanel: Element | null;
+  _nextTabMargin: AriaFocusableItem | null;
   _pinnedTabScroll: boolean;
   TabMetrics: MockedExports.TabMetrics;
 
@@ -269,6 +272,13 @@ interface TabmixDNDObserver {
   clearDragmark(): void;
   getSourceNode(aDataTransfer: DataTransfer): HTMLLinkElement | Tab | null;
   resetTabsAfterDrop(draggedTab: Tab): void;
+  getItemDragAndDrop(element?: DraggedElement): MockedGeckoTypes.TabDragAndDrop | undefined;
+  getDragData(element?: DraggedElement): MockedGeckoTypes.DragData | undefined;
+  getDragDataFromItem(element: DragAndDropElement): MockedGeckoTypes.DragData | undefined;
+  clearDragData(element?: DraggedElement): void;
+  getTabDragImage(): {canvas: HTMLCanvasElement; panel: Element | null};
+  resizeDragImageCanvas(canvas: HTMLCanvasElement): void;
+  setNextTabMarginOnDragStart(tab: AriaFocusableItem): void;
 
   _pinnedDropIndicatorTimeout: number | null;
   _clearPinnedDropIndicatorTimer(): void;

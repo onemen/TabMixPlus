@@ -479,6 +479,12 @@ declare namespace MockedGeckoTypes {
     _getDropIndex(event: DragEvent, options?: {dragover?: boolean; getParams?: boolean}): number | DragEventParams;
     _isAnimatingMoveTogetherSelectedTabs: () => boolean;
     _isContainerVerticalPinnedGrid: boolean;
+    _dragData: {get(item: DragAndDropElement): DragData | undefined; delete(item: DragAndDropElement): void};
+    _currentIndex: WeakMap<DragAndDropElement, number>;
+    getDragData(item: DragAndDropElement): DragData | undefined;
+    clearDragData(item: DragAndDropElement): void;
+    isAnimatingMoveTogetherSelectedTabs(): boolean;
+    startTabDrag(event: DragEvent, tab: DragAndDropElement, options?: {fromTabList?: boolean}): void;
     _moveTogetherSelectedTabs: (tab: BrowserTab) => void;
     _onMouseDown(event: MouseEvent): void;
     _recoverFromStaleDrag(): void;
@@ -829,7 +835,7 @@ declare namespace MockedGeckoTypes {
 
     splitViewId: string | null;
     hasActiveTab: boolean;
-    container: HTMLElement;
+    container: TabContainer;
     readonly group: MozTabbrowserTabGroup | null;
     readonly tabs: NonEmptyArray<BrowserTab>;
     readonly panels: Tabpanels[];

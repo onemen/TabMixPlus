@@ -356,11 +356,18 @@ var TMP_tabDNDObserver = {
         });
       }
 
-      this.tabDnDPrototype._isAnimatingMoveTogetherSelectedTabs = Tabmix.getPrivateMethod({
-        ...tabContainerProps,
-        methodName: "isAnimatingMoveTogetherSelectedTabs",
-        nextMethodName: Tabmix.isVersion(1450) ? "finishMoveTogetherSelectedTabs" : "handleEvent",
-      });
+      if (Tabmix.isVersion(1640)) {
+        // Firefox 164 made isAnimatingMoveTogetherSelectedTabs public (bug 2104481),
+        // so there is no #private method left to extract.
+        this.tabDnDPrototype._isAnimatingMoveTogetherSelectedTabs =
+          this.tabDnDPrototype.isAnimatingMoveTogetherSelectedTabs;
+      } else {
+        this.tabDnDPrototype._isAnimatingMoveTogetherSelectedTabs = Tabmix.getPrivateMethod({
+          ...tabContainerProps,
+          methodName: "isAnimatingMoveTogetherSelectedTabs",
+          nextMethodName: Tabmix.isVersion(1450) ? "finishMoveTogetherSelectedTabs" : "handleEvent",
+        });
+      }
     } else {
       // prevent grouping selected tabs for multi row tabbar
       Tabmix.originalFunctions._groupSelectedTabs = tabBar._groupSelectedTabs;
@@ -658,16 +665,81 @@ var TMP_tabDNDObserver = {
         sandbox: localSandbox,
       });
 
-      this.tabDnDPrototype._finishDropAnimation = Tabmix.getPrivateMethod({
+      if (!Tabmix.isVersion(1640)) {
+        this.tabDnDPrototype._finishDropAnimation = Tabmix.getPrivateMethod({
+          ...tabContainerProps,
+          methodName: "finishDropAnimation",
+          nextMethodName: "_resetTabsAfterDrop",
+          sandbox: localSandbox,
+        });
+      }
+    }
+
+    if (Tabmix.isVersion(1640)) {
+      this.tabDnDPrototype._dragData = {
+        get(item) {
+          return TMP_tabDNDObserver.getDragDataFromItem(item);
+        },
+        delete(item) {
+          TMP_tabDNDObserver.clearDragData(item);
+        },
+      };
+      // Firefox clears this map in its own handle_drop, which Tabmix replaces,
+      // so Tabmix keeps the map and clears it when a drag starts.
+      /** @type {WeakMap<DragAndDropElement, number>} */
+      this.tabDnDPrototype._currentIndex = new WeakMap();
+      this.tabDnDPrototype._pinnedDropIndicatorTimeout = null;
+      this.tabDnDPrototype._isMovingTab = function () {
+        return this._tabbrowserTabs.hasAttribute("movingtab");
+      };
+      this.tabDnDPrototype._clearPinnedDropIndicatorTimer = Tabmix.getPrivateMethod({
         ...tabContainerProps,
-        methodName: "finishDropAnimation",
-        nextMethodName: "_resetTabsAfterDrop",
-        sandbox: localSandbox,
+        methodName: "clearPinnedDropIndicatorTimer",
+        nextMethodName: "#resetPinnedDropIndicator",
       });
+      this.tabDnDPrototype._resetPinnedDropIndicator = Tabmix.getPrivateMethod({
+        ...tabContainerProps,
+        methodName: "resetPinnedDropIndicator",
+        nextMethodName: "finishAnimateTabMove",
+      });
+
+      for (const name of [
+        "_dragData",
+        "_currentIndex",
+        "_pinnedDropIndicatorTimeout",
+        "_isMovingTab",
+      ]) {
+        Tabmix.privateMethodTransformState.replaced.add(`${tabContainerProps.parentName}.${name}`);
+      }
+
+      // the animation reads and writes the private maps that Firefox clears in
+      // the functions Tabmix replaces, so Tabmix animates with its own maps
+      for (const name of ["_checkWithinPinnedContainerBounds", "_animateTabMove"]) {
+        Tabmix.changeCode(this.tabDnDPrototype, `${tabContainerProps.parentName}.${name}`, {
+          sandbox: localSandbox,
+        }).toCode();
+      }
     }
   },
 
   change_startTabDrag() {
+    if (Tabmix.isVersion(1640)) {
+      // keep Firefox's startTabDrag, it owns the private drag state
+      const startTabDrag = this.tabDnDPrototype.startTabDrag;
+      /**
+       * @param {DragEvent} event
+       * @param {MockedGeckoTypes.BrowserTab} tab
+       * @param {{fromTabList?: boolean}} [options]
+       */
+      this.tabDnDPrototype.startTabDrag = function (event, tab, options) {
+        if (this._tabbrowserTabs.verticalMode) {
+          this._tabbrowserTabs.selectedItem = tab;
+        }
+        startTabDrag.call(this, event, tab, options);
+        TMP_tabDNDObserver.setNextTabMarginOnDragStart(tab);
+      };
+      return;
+    }
     if (Tabmix.isVersion(1320)) {
       // modify startTabDrag after all private method it uses modified above
       Tabmix.changeCode(this.tabDnDPrototype, `${this.tabContainerProps.parentName}.startTabDrag`, {
@@ -1066,7 +1138,7 @@ var TMP_tabDNDObserver = {
       ._replace(
         `} else if (draggedTab && draggedTab.container == ${thisContainer}) {`,
         `gBrowser.ensureTabIsVisible(${Tabmix.isVersion(1380) ? "duplicatedDraggedTab" : "draggedTabCopy"});
-      } else if (draggedTab && draggedTab.container == ${thisContainer} && useTabmixDnD && !draggedTab._dragData.modifyPinned) {
+      } else if (draggedTab && draggedTab.container == ${thisContainer} && useTabmixDnD && !TMP_tabDNDObserver.getDragData(draggedTab)?.modifyPinned) {
         TMP_tabDNDObserver.handleDrop(event, draggedTab, movingTabs);
         TMP_tabDNDObserver._resetPinnedDropIndicator();
         if (Tabmix.isVersion(1420)) {
@@ -1138,6 +1210,10 @@ var TMP_tabDNDObserver = {
   },
 
   _cachedDnDValue: null,
+  _dndCanvas: null,
+  _dndPanel: null,
+  // the tab whose start margin is reserved for the dragged pinned tabs
+  _nextTabMargin: null,
   useTabmixDnD(event, tab) {
     if (this._cachedDnDValue !== null) {
       return this._cachedDnDValue;
@@ -1156,9 +1232,13 @@ var TMP_tabDNDObserver = {
       this._cachedDnDValue = false;
       return false;
     }
-    const result = TabmixTabbar.hasMultiRows || !draggedTab;
-    this._cachedDnDValue = result;
-    return result;
+    if (!draggedTab) {
+      // a link or text drag has no tab data - the answer belongs to that drag
+      // only, caching it would change how the next tab drag is handled
+      return TabmixTabbar.hasMultiRows;
+    }
+    this._cachedDnDValue = TabmixTabbar.hasMultiRows;
+    return this._cachedDnDValue;
   },
 
   handleEvent(event) {
@@ -1173,6 +1253,11 @@ var TMP_tabDNDObserver = {
 
   // on_dragstart is bound to gBrowser.tabContainer.tabDragAndDrop
   on_dragstart(event) {
+    TMP_tabDNDObserver._cachedDnDValue = null;
+    if (Tabmix.isVersion(1640)) {
+      /** @type {WeakMap<DragAndDropElement, number>} */
+      this._currentIndex = new WeakMap();
+    }
     const tabbrowserTabs = this._tabbrowserTabs ?? this;
     let tab = this._getDragTarget(event, {findClosestTarget: false});
     if (!tab || tabbrowserTabs._isCustomizing) {
@@ -1210,7 +1295,10 @@ var TMP_tabDNDObserver = {
 
     TabmixTabbar.removeShowButtonAttr();
     Tabmix.originalFunctions.on_dragstart.apply(this, [event]);
-    tab._dragData.pinnedTabsContainerInfo = null;
+    const dragData = TMP_tabDNDObserver.getDragData(tab);
+    if (dragData) {
+      dragData.pinnedTabsContainerInfo = null;
+    }
     TMP_tabDNDObserver._clearPinnedDropIndicatorTimer();
     if (Tabmix.isVersion(1380)) {
       if (!tab.selected && !Tabmix.prefs.getBoolPref("selectTabOnMouseDown")) {
@@ -1218,7 +1306,7 @@ var TMP_tabDNDObserver = {
         tab.setAttribute("tabmix-dragged", true);
       }
       // we don't collapse the group on multi-row to prevent changing the number of rows
-      if (useTabmixDnD && tab._dragData.expandGroupOnDrop) {
+      if (useTabmixDnD && dragData?.expandGroupOnDrop) {
         this._expandGroupOnDrop(tab);
         if (Tabmix.isVersion(1430) && tab.group) {
           tab.group.isBeingDragged = false;
@@ -1237,28 +1325,132 @@ var TMP_tabDNDObserver = {
     const scale = window.devicePixelRatio;
     let dragImageOffsetX = -16;
     let dragImageOffsetY = TabmixTabbar.visibleRows == 1 ? -16 : -30;
-    let toDrag = tabbrowserTabs._dndCanvas;
+    // Firefox 164 keeps its drag image private, so Tabmix owns the multi-row one
+    const dndImage = Tabmix.isVersion(1640) ? TMP_tabDNDObserver.getTabDragImage() : null;
+    const canvas = dndImage?.canvas ?? tabbrowserTabs._dndCanvas;
+    const panel = dndImage ? dndImage.panel : tabbrowserTabs._dndPanel;
+    if (dndImage) {
+      TMP_tabDNDObserver.resizeDragImageCanvas(dndImage.canvas);
+    }
+    /** @type {Element} */
+    let toDrag = canvas;
     // download the tab thumbnail image when dragging group-label or splitview
     if (!tab.linkedBrowser) {
       return;
     } else if (gMultiProcessBrowser) {
       const platform = AppConstants.platform;
-      if (platform !== "win" && platform !== "macosx") {
-        toDrag = tabbrowserTabs._dndPanel;
+      if (platform !== "win" && platform !== "macosx" && panel) {
+        toDrag = panel;
       }
     } else {
       dragImageOffsetX *= scale;
       dragImageOffsetY *= scale;
     }
     if (TabmixTabbar.position == 1) {
-      dragImageOffsetY = tabbrowserTabs._dndCanvas.height - dragImageOffsetY;
+      dragImageOffsetY = canvas.height - dragImageOffsetY;
     }
     const captureListener = function () {
       event.dataTransfer.updateDragImage(toDrag, dragImageOffsetX, dragImageOffsetY);
     };
-    TMP_tabDNDObserver.PageThumbs.captureToCanvas(tab.linkedBrowser, tabbrowserTabs._dndCanvas)
+    TMP_tabDNDObserver.PageThumbs.captureToCanvas(tab.linkedBrowser, canvas)
       .then(captureListener)
       .catch(e => console.error(e));
+  },
+
+  getItemDragAndDrop(element) {
+    return element?.container?.tabDragAndDrop;
+  },
+
+  getDragData(element) {
+    if (!element) {
+      return undefined;
+    }
+    if (Tabmix.isVersion(1640)) {
+      return this.getDragDataFromItem(element);
+    }
+    return element._dragData;
+  },
+
+  getDragDataFromItem(element) {
+    return this.getItemDragAndDrop(element)?.getDragData(element);
+  },
+
+  clearDragData(element) {
+    if (!element) {
+      return;
+    }
+    if (Tabmix.isVersion(1640)) {
+      this.getItemDragAndDrop(element)?.clearDragData(element);
+      return;
+    }
+    Reflect.deleteProperty(element, "_dragData");
+  },
+
+  getTabDragImage() {
+    if (this._dndCanvas) {
+      return {canvas: this._dndCanvas, panel: this._dndPanel};
+    }
+    const canvas = document.createElement("canvas");
+    canvas.style.width = "100%";
+    canvas.style.height = "100%";
+    canvas.mozOpaque = true;
+    this._dndCanvas = canvas;
+    // Linux needs a panel that follows the pointer, see Firefox's startTabDrag
+    if (
+      gMultiProcessBrowser &&
+      AppConstants.platform !== "win" &&
+      AppConstants.platform !== "macosx"
+    ) {
+      const wrapper = document.createElement("div");
+      wrapper.style.width = "160px";
+      wrapper.style.height = "90px";
+      wrapper.appendChild(canvas);
+      const panel = document.createElementNS(
+        "http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul",
+        "panel"
+      );
+      panel.className = "dragfeedback-tab";
+      panel.setAttribute("type", "drag");
+      panel.appendChild(wrapper);
+      document.documentElement.appendChild(panel);
+      this._dndPanel = panel;
+    }
+    return {canvas, panel: this._dndPanel};
+  },
+
+  resizeDragImageCanvas(canvas) {
+    const scale = window.devicePixelRatio;
+    canvas.width = 160 * scale;
+    canvas.height = 90 * scale;
+  },
+
+  setNextTabMarginOnDragStart(tab) {
+    if (
+      !tab.pinned ||
+      !TabmixTabbar.isMultiRow ||
+      !Tabmix.prefs.getBoolPref("pinnedTabScroll") ||
+      !Tabmix.prefs.getBoolPref("moveTabOnDragging")
+    ) {
+      return;
+    }
+    const dragData = this.getDragData(tab);
+    if (!dragData) {
+      return;
+    }
+    // only when a tab is moved inside the tab strip, like Firefox's startTabDrag
+    if (dragData.fromTabList) {
+      return;
+    }
+    const width = dragData.movingTabs.reduce(
+      (w, t) => w + window.windowUtils.getBoundsWithoutFlushing(t).width,
+      0
+    );
+    const nextTab = gBrowser.tabContainer.visibleTabs[gBrowser.pinnedTabCount];
+    if (nextTab) {
+      nextTab.style.setProperty("margin-inline-start", width + "px", "important");
+      dragData.nextTab = nextTab;
+      this._nextTabMargin = nextTab;
+    }
   },
 
   // we call this function from gBrowser.tabContainer.tabDragAndDrop.handle_dragstart
@@ -1403,11 +1595,12 @@ var TMP_tabDNDObserver = {
       // Prevent pinned tab from being dropped before (left of - in LTR)
       // the pinned tabs container during drag
       let isBeforePinnedTabsContainer = false;
+      const draggedData = this.getDragData(draggedElement);
       if (
         gBrowser.pinnedTabsContainer?.hasAttribute("overflowing") &&
-        draggedElement?._dragData.pinnedTabsContainerInfo
+        draggedData?.pinnedTabsContainerInfo
       ) {
-        const {pinnedStart} = draggedElement._dragData.pinnedTabsContainerInfo;
+        const {pinnedStart} = draggedData.pinnedTabsContainerInfo;
         isBeforePinnedTabsContainer =
           RTL_UI ? event.clientX > pinnedStart : event.clientX < pinnedStart;
       }
@@ -1470,7 +1663,7 @@ var TMP_tabDNDObserver = {
           : {right: 0, left: 0};
 
         // don't show pinned drop indicator when dragging first tab away from pinned area
-        const screenX = draggedElement?._dragData.screenX;
+        const screenX = this.getDragData(draggedElement)?.screenX;
         let translateX = screenX ? event.screenX - screenX : 0;
         if (
           tabOrSplitView === dropElement &&
@@ -1546,7 +1739,7 @@ var TMP_tabDNDObserver = {
         // When dragging a pinned tab out of its container, if the cursor lands
         // on the first pixel of the scroll button,a mismatch can occur between
         // changePinnedState and modifyPinned
-        const pinnedInfo = draggedElement?._dragData?.pinnedTabsContainerInfo;
+        const pinnedInfo = this.getDragData(draggedElement)?.pinnedTabsContainerInfo;
         const effectiveModifyPinned = pinnedInfo?.changePinnedState ?? modifyPinned;
 
         // Check for mismatch between actual and expected pinned state
@@ -1561,7 +1754,10 @@ var TMP_tabDNDObserver = {
         }
 
         if (isTab) {
-          draggedElement._dragData.modifyPinned = interactive || modifyPinned;
+          const tabDragData = this.getDragData(draggedElement);
+          if (tabDragData) {
+            tabDragData.modifyPinned = interactive || modifyPinned;
+          }
         }
       }
     }
@@ -1586,7 +1782,8 @@ var TMP_tabDNDObserver = {
     if (color !== "transparent" && Tabmix.isTabGroupLabel(dropElement)) {
       dropElement.toggleAttribute("dragover-groupTarget", true);
     }
-    draggedElement._dragData.movingTabs
+    const movingTabs = this.getDragData(draggedElement)?.movingTabs ?? [];
+    movingTabs
       .map(tab => (Tabmix.isSplitViewWrapper(tab) ? tab.tabs : tab))
       .flat()
       .forEach(tab => {
@@ -1737,7 +1934,7 @@ var TMP_tabDNDObserver = {
     }
 
     if (dt.mozUserCancelled || dt.dropEffect != "none" || gBrowser.tabContainer._isCustomizing) {
-      delete draggedTab._dragData;
+      TMP_tabDNDObserver.clearDragData(draggedTab);
     }
   },
 
@@ -2082,7 +2279,7 @@ var TMP_tabDNDObserver = {
     let dropIntoCollapsedTabGroup = false;
 
     const fromTabList =
-      (tab?._dragData.fromTabList && dropTab !== dropTab?.group?.tabs[0]) || false;
+      (this.getDragData(tab)?.fromTabList && dropTab !== dropTab?.group?.tabs[0]) || false;
 
     if (Tabmix.isVersion(1380)) {
       const group = dropTab?.group;
@@ -2224,15 +2421,20 @@ var TMP_tabDNDObserver = {
       return false;
     }
 
+    const dragData = this.getDragData(draggedTab);
+    if (!dragData) {
+      return false;
+    }
+
     // reuse pinnedTabsContainer rect during dragover
-    if (!draggedTab._dragData.pinnedTabsContainerInfo) {
+    if (!dragData.pinnedTabsContainerInfo) {
       const pinnedRect = window.windowUtils.getBoundsWithoutFlushing(
         gBrowser.pinnedTabsContainer.scrollbox
       );
       const pinnedContainerRect = window.windowUtils.getBoundsWithoutFlushing(
         gBrowser.pinnedTabsContainer
       );
-      draggedTab._dragData.pinnedTabsContainerInfo = {
+      dragData.pinnedTabsContainerInfo = {
         pinnedEnd: RTL_UI ? pinnedRect.left : pinnedRect.right,
         pinnedStart: RTL_UI ? pinnedRect.right : pinnedRect.left,
         containerBottom: pinnedContainerRect.bottom,
@@ -2247,7 +2449,7 @@ var TMP_tabDNDObserver = {
     // pinned tab dragged after the end of the container
     // dragging over the scrollbuttons does nothing
     const {pinnedEnd, containerEnd, containerBottom, containerTop} =
-      draggedTab._dragData.pinnedTabsContainerInfo;
+      dragData.pinnedTabsContainerInfo;
     const clientX = event.clientX;
     const clientY = event.clientY;
     // Offset by ±1px to compensate for subpixel rounding differences between
@@ -2260,7 +2462,7 @@ var TMP_tabDNDObserver = {
         clientY < containerBottom &&
         (RTL_UI ? clientX > pinnedEnd - 1 : clientX < pinnedEnd + 1);
 
-    draggedTab._dragData.pinnedTabsContainerInfo.changePinnedState = changePinnedState;
+    dragData.pinnedTabsContainerInfo.changePinnedState = changePinnedState;
     return changePinnedState;
   },
 
@@ -2340,9 +2542,9 @@ var TMP_tabDNDObserver = {
     const firstNonPinnedTab = elements[pinnedTabCount];
 
     // Handle dragging between pinned/unpinned containers
-    if (draggedTab?._dragData?.pinnedTabsContainerInfo?.changePinnedState) {
-      const {pinnedEnd, containerEnd, containerStart} =
-        draggedTab._dragData.pinnedTabsContainerInfo;
+    const pinnedTabsInfo = this.getDragData(draggedTab)?.pinnedTabsContainerInfo;
+    if (draggedTab && pinnedTabsInfo?.changePinnedState) {
+      const {pinnedEnd, containerEnd, containerStart} = pinnedTabsInfo;
       // notice: in TabmixTabbar.hasMultiRows we set pinnedTabsContainer position absolute
       // this change effect the position of the drop indicator relative to pinnedTabsContainer
       let marginX;
@@ -2513,8 +2715,12 @@ var TMP_tabDNDObserver = {
   },
 
   resetTabsAfterDrop(draggedTab) {
-    if (draggedTab?._dragData?.nextTab) {
-      draggedTab._dragData.nextTab.style.removeProperty("margin-inline-start");
+    // the tab can already belong to another window when the drag ended there,
+    // so fall back to the tab this window reserved the margin on
+    const nextTab = this.getDragData(draggedTab)?.nextTab ?? this._nextTabMargin;
+    nextTab?.style.removeProperty("margin-inline-start");
+    if (nextTab === this._nextTabMargin) {
+      this._nextTabMargin = null;
     }
   },
 }; // TMP_tabDNDObserver end

@@ -16,7 +16,10 @@ const errMsgContent =
 
 // Constants used in toCode method for debug mode
 // List of functions that we don't wrap with try-catch
-const dontDebug = ["gBrowser.tabContainer._animateTabMove, gURLBar.handleCommand"];
+const dontDebug = [
+  "gBrowser.tabContainer._animateTabMove, gURLBar.handleCommand",
+  "gBrowser.tabContainer.tabDragAndDrop._animateTabMove",
+];
 // List of functions that don't need a "return null" fallback in debug mode
 const customTitlebarName = isVersion(1350) ? "CustomTitlebar._update" : "TabsInTitlebar._update";
 const excludeReturn = [customTitlebarName, "gBrowser._blurTab"];
@@ -105,6 +108,7 @@ class ChangeCode {
     const result = verifyPrivateMethodReplaced(this._value, this.obj, this.fullName);
     this._value = result.code;
     this.needUpdate = this.needUpdate || result.needUpdate;
+    this.changed = result.needUpdate;
     this._privateChanged = result.needUpdate;
 
     this.notFound.length = 0;
