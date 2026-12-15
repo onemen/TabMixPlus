@@ -1160,7 +1160,9 @@ var TMP_tabDNDObserver = {
         {check: Tabmix.isVersion(1420) && !Tabmix.isVersion(1430)}
       )
       ._replace(
-        `${thisContainer}.arrowScrollbox.contains(event.target)`,
+        new RegExp(
+          `${thisContainer}\\.arrowScrollbox\\.contains\\(\\s*(?:\\/\\*\\* @type \\{Node\\} \\*\\/ \\()?event\\.target\\)?\\s*\\)`
+        ),
         `$& &&
          (!Tabmix.prefs.getBoolPref("pinnedTabScroll") ||
          TMP_tabDNDObserver.getNewIndex(event, draggedTab) >= numPinned)`,
@@ -1186,6 +1188,14 @@ var TMP_tabDNDObserver = {
         ),
         {check: !Tabmix.isVersion(1600)}
       )
+      ._replace(
+        "const targetTab = this._getDragTarget(event, { ignoreSides: true });",
+        "let targetTab = this._getDragTarget(event, { ignoreSides: true });",
+        {check: Tabmix.isVersion(1640)}
+      )
+      ._replace("const replace = isTab(targetTab);", "let replace = isTab(targetTab);", {
+        check: Tabmix.isVersion(1640),
+      })
       ._replace(
         /urls = links.map\(\(?link\)? => link.url\);/,
         `$&
