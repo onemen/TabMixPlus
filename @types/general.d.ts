@@ -1118,6 +1118,13 @@ interface CustomTitlebar {
   init: () => void;
 }
 
+/** Firefox 164 moved CustomTitlebar into a shared ES module. */
+interface CustomTitlebarModule {
+  forWindow(window: Window): CustomTitlebar;
+  init(window: Window): void;
+  uninit(window: Window): void;
+}
+
 interface FullScreen {
   _mouseTargetRect: Partial<DOMRect>;
   _isChromeCollapsed: boolean;

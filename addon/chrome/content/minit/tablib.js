@@ -70,6 +70,13 @@ Tabmix.tablib = {
       });
     }
 
+    if (Tabmix.isVersion(1640)) {
+      // TabBarVisibility.update calls lazy.CustomTitlebar.forWindow(window)
+      ChromeUtils.defineESModuleGetters(lazy, {
+        CustomTitlebar: "moz-src:///browser/modules/CustomTitlebar.sys.mjs",
+      });
+    }
+
     // #determineContentTitle / #determineTaskbarTabTitle read these lazy
     // pref getters (module-lazy in Tabbrowser.sys.mjs since Firefox 156);
     // mirror them so the reconstructed methods see the same values.
@@ -907,6 +914,7 @@ Tabmix.tablib = {
       ) {
         window.dispatchEvent(new Event("resize"));
       }
+      ${Tabmix.isVersion(1640) ? "TabmixTabbar.updateTabsInTitlebarAppearance();" : ""}
       $1$2`
       )
       .toCode();

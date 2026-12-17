@@ -1121,32 +1121,33 @@ Tabmix.onContentLoaded = {
   },
 
   change_miscellaneous() {
-    const [customTitlebar, updateTitlebar] =
-      TabmixSvc.version(1350) ?
-        [window.CustomTitlebar, "CustomTitlebar._update"]
-      : [window.TabsInTitlebar, "TabsInTitlebar._update"];
-
-    if ("_update" in customTitlebar) {
-      if (!TabmixSvc.version(1350)) {
-        Tabmix.changeCode(TabmixTabbar, "TabmixTabbar.updateTabsInTitlebarAppearance")
-          ._replace("window.CustomTitlebar", "window.TabsInTitlebar")
-          .toCode();
-
-        Tabmix.changeCode(TabmixTabbar, "TabmixTabbar.getTabsPosition")
-          ._replace(/customtitlebar/g, "tabsintitlebar")
-          .toCode();
-      }
-      // set option to Prevent double click on Tab-bar from changing window size.
-      Tabmix.changeCode(customTitlebar, updateTitlebar)
-        ._replace(
-          /(})(\)?)$/,
-          // when we get in and out of customTitlebar mode call updateScrollStatus
-          // force another update when rows number changed by Tabmix to update
-          // titlebar and titlebarContent height
-          "  TabmixTabbar.updateTabsInTitlebarAppearance();\n  $1$2"
-        )
-        .toCode();
+    if (TabmixSvc.version(1640)) {
+      // Since Firefox 164 CustomTitlebar is a module and its #update is private.
+      // The patched TabBarVisibility.update calls updateTabsInTitlebarAppearance
+      // instead (see tablib.js).
       TabmixTabbar.updateTabsInTitlebarAppearance();
+    } else {
+      const updateTitlebar =
+        TabmixSvc.version(1350) ? "CustomTitlebar._update" : "TabsInTitlebar._update";
+
+      if ("_update" in Tabmix.tabsUtils.customTitlebar) {
+        if (!TabmixSvc.version(1350)) {
+          Tabmix.changeCode(TabmixTabbar, "TabmixTabbar.getTabsPosition")
+            ._replace(/customtitlebar/g, "tabsintitlebar")
+            .toCode();
+        }
+        // set option to Prevent double click on Tab-bar from changing window size.
+        Tabmix.changeCode(Tabmix.tabsUtils.customTitlebar, updateTitlebar)
+          ._replace(
+            /(})(\)?)$/,
+            // when we get in and out of customTitlebar mode call updateScrollStatus
+            // force another update when rows number changed by Tabmix to update
+            // titlebar and titlebarContent height
+            "  TabmixTabbar.updateTabsInTitlebarAppearance();\n  $1$2"
+          )
+          .toCode();
+        TabmixTabbar.updateTabsInTitlebarAppearance();
+      }
     }
 
     if (Tabmix.isVersion(1560)) {

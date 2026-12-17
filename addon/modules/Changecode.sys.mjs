@@ -21,7 +21,10 @@ const dontDebug = [
   "gBrowser.tabContainer.tabDragAndDrop._animateTabMove",
 ];
 // List of functions that don't need a "return null" fallback in debug mode
-const customTitlebarName = isVersion(1350) ? "CustomTitlebar._update" : "TabsInTitlebar._update";
+const customTitlebarName =
+  isVersion(1640) ? "TabBarVisibility.update"
+  : isVersion(1350) ? "CustomTitlebar._update"
+  : "TabsInTitlebar._update";
 const excludeReturn = [customTitlebarName, "gBrowser._blurTab"];
 
 const MODULE_SANDBOXES_SET = new Map();

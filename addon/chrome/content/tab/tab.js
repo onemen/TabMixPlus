@@ -260,7 +260,12 @@ var TabmixTabbar = {
       this.updateScrollStatus();
       if (!this._updatingAppearance && rows != this.visibleRows) {
         this._updatingAppearance = true;
-        window.CustomTitlebar._update();
+        if (TabmixSvc.version(1640)) {
+          // CustomTitlebar.#update is private since Firefox 164
+          TabBarVisibility.update(true);
+        } else {
+          Tabmix.tabsUtils.customTitlebar._update();
+        }
         this._updatingAppearance = false;
       }
     }
@@ -377,8 +382,20 @@ Tabmix.tabsUtils = {
   _show_newtabbutton: "aftertabs",
   checkNewtabButtonVisibility: false,
   closeButtonsEnabled: false,
-  customTitlebar: TabmixSvc.version(1350) ? window.CustomTitlebar : window.TabsInTitlebar,
   initialized: false,
+
+  get customTitlebar() {
+    const customTitlebar = Tabmix.lazyGetter(this, "customTitlebar", () => {
+      if (TabmixSvc.version(1640)) {
+        const {CustomTitlebar} = ChromeUtils.importESModule(
+          "moz-src:///browser/modules/CustomTitlebar.sys.mjs"
+        );
+        return CustomTitlebar.forWindow(window);
+      }
+      return TabmixSvc.version(1350) ? window.CustomTitlebar : window.TabsInTitlebar;
+    });
+    return customTitlebar;
+  },
 
   get tabBar() {
     const tabBar = Tabmix.lazyGetter(this, "tabBar", () => {
@@ -617,7 +634,14 @@ Tabmix.tabsUtils = {
 
     if (Tabmix.extensions.verticalTabs) {
       // when Vertical Tabs Reloaded installed CustomTitlebar/TabsInTitlebar was not initialized
-      this.customTitlebar.init();
+      if (TabmixSvc.version(1640)) {
+        const {CustomTitlebar} = ChromeUtils.importESModule(
+          "moz-src:///browser/modules/CustomTitlebar.sys.mjs"
+        );
+        CustomTitlebar.init(window);
+      } else {
+        this.customTitlebar.init();
+      }
     }
   },
 

@@ -169,6 +169,7 @@ interface TabmixKnownModules {
   "resource://gre/modules/XPCOMUtils.sys.mjs": typeof MockedExports.XPCOMUtilsSYSMJS;
   "resource://gre/modules/PageThumbs.sys.mjs": {PageThumbs: typeof PageThumbs};
 
+  "moz-src:///browser/modules/CustomTitlebar.sys.mjs": {CustomTitlebar: CustomTitlebarModule};
   "moz-src:///browser/components/places/PlacesUIUtils.sys.mjs": {PlacesUIUtils: MockedGeckoTypes.PlacesUIUtils};
   "moz-src:///browser/components/tabbrowser/OpenInTabsUtils.sys.mjs": {OpenInTabsUtils: MockedExports.OpenInTabsUtils};
   "moz-src:///browser/components/tabbrowser/TabsList.sys.mjs": {TabsPanel: MockedGeckoTypes.TabsPanel};
