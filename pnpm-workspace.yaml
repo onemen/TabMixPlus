@@ -2,20 +2,19 @@ autoInstallPeers: true
 saveExact: true
 minimumReleaseAge: 10080
 minimumReleaseAgeExclude:
+  - eslint
   - 'typescript'
+  - '@typescript/*'
   - 'typescript-eslint'
   - '@typescript-eslint/*'
-  - minimatch@11.0.10
-  - cross-spawn@7.1.2
-  - '@isaacs/nonrecursive-glob-match@1.0.3'
+  - eslint-scope@9.1.3
 
 catalog:
-  eslint: ^10.13.0
+  eslint: ^10.17.0
 
 overrides:
   eslint: 'catalog:'
   minimatch: '>=11.0.8'
-  cross-spawn@7: '>=7.1.0 <8.0.0'
 
 blockExoticSubdeps: true
 trustPolicy: no-downgrade
