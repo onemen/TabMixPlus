@@ -920,6 +920,17 @@ Tabmix.tablib = {
       .toCode();
 
     if (!Tabmix.extensions.verticalTabs) {
+      if (Tabmix.isVersion(1640)) {
+        Object.defineProperty(tabBar, "_rtlMode", {
+          get() {
+            return !this.verticalMode && RTL_UI;
+          },
+          configurable: true,
+          enumerable: true,
+        });
+
+        Tabmix.privateMethodTransformState.replaced.add("gBrowser.tabContainer._rtlMode");
+      }
       const closingTab = Tabmix.isVersion(1380) ? "aClosingTab" : "aTab";
       Tabmix.changeCode(tabBar, "gBrowser.tabContainer._lockTabSizing")
         ._replace(
