@@ -28,6 +28,8 @@ declare namespace BrowserWindow {
   var gURLBar: import("chrome://browser/content/urlbar/UrlbarInput.mjs").UrlbarInput;
   var delayedStartupPromise: Promise<void>;
   var RTL_UI: boolean;
+  const gReduceMotion: boolean;
+  const TAB_DROP_TYPE: string;
 
   function isBlankPageURL(aURL: string): boolean;
   function isElementVisible(aElement: Element | null): boolean;
@@ -78,12 +80,6 @@ declare namespace BrowserWindow {
     openTab(options?: { event?: Event; url?: string }): void;
   };
 
-  // browser-customtitlebar.js
-  var CustomTitlebar: {
-    readonly enabled: boolean;
-    allowedBy(condition: string, allow: boolean): void;
-  };
-
   // browser-sidebar.js
   type SidebarStateProps =
     import("moz-src:///browser/components/sidebar/SidebarState.sys.mjs").SidebarStateProps;
@@ -118,6 +114,7 @@ declare namespace BrowserWindow {
 
   const DynamicShortcutTooltip: {
     nodeToTooltipMap: Record<string, string>;
+    readonly l10n: Localization;
     getText(nodeId: string): string;
   };
 
@@ -143,7 +140,7 @@ declare namespace BrowserWindow {
       aAnchor: Element,
       aEvent?: Event
     ): Promise<void>;
-    _ensureShortcutsShown(view?: Element): void;
+    ensureShortcutsShown(view?: Element): void;
   };
 
   var XULBrowserWindow: {

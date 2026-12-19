@@ -315,11 +315,6 @@ export const FeatureManifest: {
                 };
                 description: string;
             };
-            fakespotFeatureGate: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
             flightStatusFeatureGate: {
                 type: string;
                 fallbackPref: string;
@@ -2250,7 +2245,7 @@ export const FeatureManifest: {
             };
         };
     };
-    "creditcards-nickname": {
+    "creditcards-label": {
         description: string;
         owner: string;
         hasExposure: boolean;
@@ -4189,14 +4184,6 @@ export const FeatureManifest: {
                 };
             };
             adjustImagesAuto: {
-                description: string;
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-            };
-            lowerTrackersPriority: {
                 description: string;
                 type: string;
                 setPref: {
@@ -6267,14 +6254,6 @@ export const FeatureManifest: {
                 };
                 description: string;
             };
-            redirect: {
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                description: string;
-            };
         };
     };
     "partitioned-cookie-attribute": {
@@ -6487,6 +6466,22 @@ export const FeatureManifest: {
             enabled: {
                 type: string;
                 fallbackPref: string;
+                description: string;
+            };
+            windowCaptureWgc: {
+                type: string;
+                setPref: {
+                    branch: string;
+                    pref: string;
+                };
+                description: string;
+            };
+            screenCaptureWgc: {
+                type: string;
+                setPref: {
+                    branch: string;
+                    pref: string;
+                };
                 description: string;
             };
         };
@@ -7305,6 +7300,29 @@ export const FeatureManifest: {
         hasExposure: boolean;
         variables: {
             enabled: {
+                type: string;
+                setPref: {
+                    branch: string;
+                    pref: string;
+                };
+                description: string;
+            };
+        };
+    };
+    placesPageLanguage: {
+        description: string;
+        owner: string;
+        hasExposure: boolean;
+        variables: {
+            enabled: {
+                type: string;
+                setPref: {
+                    branch: string;
+                    pref: string;
+                };
+                description: string;
+            };
+            telemetryEnabled: {
                 type: string;
                 setPref: {
                     branch: string;

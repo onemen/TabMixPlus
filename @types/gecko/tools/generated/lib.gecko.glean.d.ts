@@ -135,6 +135,7 @@ interface GleanImpl {
     http3LossRatio: GleanCustomDistribution;
     http3LossRatioFiltered: GleanCustomDistribution;
     http3MaxConsecutivePtos: GleanCustomDistribution;
+    http3MaxConsecutivePtosByReason: Record<"Ack"|"CloseOther"|"Discarded"|"IdleTimeout"|"TooManyPtos", GleanCustomDistribution>;
     http3MinRtt: GleanCustomDistribution;
     http3PeerMaxUdpPayload: GleanCustomDistribution;
     http3QuicFrameCount: Record<"ack_frequency_rx"|"ack_frequency_tx"|"ack_rx"|"ack_tx"|"connection_close_rx"|"connection_close_tx"|"crypto_rx"|"crypto_tx"|"data_blocked_rx"|"data_blocked_tx"|"datagram_rx"|"datagram_tx"|"handshake_done_rx"|"handshake_done_tx"|"max_data_rx"|"max_data_tx"|"max_stream_data_rx"|"max_stream_data_tx"|"max_streams_rx"|"max_streams_tx"|"new_connection_id_rx"|"new_connection_id_tx"|"new_token_rx"|"new_token_tx"|"padding_rx"|"padding_tx"|"path_challenge_rx"|"path_challenge_tx"|"path_response_rx"|"path_response_tx"|"ping_rx"|"ping_tx"|"reset_stream_rx"|"reset_stream_tx"|"retire_connection_id_rx"|"retire_connection_id_tx"|"stop_sending_rx"|"stop_sending_tx"|"stream_data_blocked_rx"|"stream_data_blocked_tx"|"stream_rx"|"stream_tx"|"streams_blocked_rx"|"streams_blocked_tx", GleanCounter>;
@@ -255,6 +256,7 @@ interface GleanImpl {
   }
 
   smartWindow: {
+    accumulatedTimeToFirstChunk: GleanEventWithExtras<{ chat_id?: string, context_length?: string|number, context_message_count?: string|number, duration?: string|number, location?: string, message_seq?: string|number, model?: string, model_request_count?: string|number, output_tokens?: string|number, request_id?: string, tool_call_count?: string|number, turn_index?: string|number }>;
     addTabsClick: GleanEventWithExtras<{ chat_id?: string, location?: string, message_seq?: string|number, tabs_available?: string|number, tabs_preselected?: string|number }>;
     addTabsSelection: GleanEventWithExtras<{ chat_id?: string, location?: string, mention_type?: string, message_seq?: string|number, tabs_available?: string|number, tabs_preselected?: string|number, tabs_selected?: string|number }>;
     agentActiveActions: Record<"monitor", GleanQuantity>;
@@ -274,10 +276,10 @@ interface GleanImpl {
     agenticActionNotificationDisplay: GleanEventWithExtras<{ action_id?: string, active_age?: string|number, age?: string|number, agent?: string, check_time?: string, check_weekday?: string|number, enabled?: string|boolean, execution_seq?: string|number, length?: string|number, monitors?: string|number, notification_type?: string, outcome?: string|boolean, prompt_version?: string, schedule_type?: string, urls?: string|number }>;
     agenticActionPause: GleanEventWithExtras<{ action_id?: string, active_age?: string|number, age?: string|number, agent?: string, chat_id?: string, check_time?: string, check_weekday?: string|number, enabled?: string|boolean, length?: string|number, message_seq?: string|number, monitors?: string|number, prompt_version?: string, reason?: string, schedule_type?: string, source?: string, urls?: string|number }>;
     agenticActionResume: GleanEventWithExtras<{ action_id?: string, active_age?: string|number, age?: string|number, agent?: string, chat_id?: string, check_time?: string, check_weekday?: string|number, enabled?: string|boolean, length?: string|number, message_seq?: string|number, monitors?: string|number, prompt_version?: string, schedule_type?: string, source?: string, urls?: string|number }>;
-    aitabCreateComplete: GleanEventWithExtras<{ components_converted?: string, components_used?: string, error?: string, is_success?: string|boolean, num_chars_out?: string|number, num_chars_read?: string|number, seconds_elapsed?: string|number }>;
+    aitabCreateComplete: GleanEventWithExtras<{ components_converted?: string, components_used?: string, error?: string, is_success?: string|boolean, num_chars_out?: string|number, num_chars_read?: string|number, retry_reason?: string, seconds_elapsed?: string|number }>;
     aitabCreateInitiate: GleanEventWithExtras<{ how_initiated?: string, num_tabs?: string|number, num_tabs_total_attempted?: string|number, raw_content_len?: string|number }>;
     aitabDelete: GleanEventNoExtras;
-    aitabEditComplete: GleanEventWithExtras<{ components_converted?: string, components_used?: string, error?: string, is_success?: string|boolean, num_chars_out?: string|number, num_chars_read?: string|number, seconds_elapsed?: string|number }>;
+    aitabEditComplete: GleanEventWithExtras<{ components_converted?: string, components_used?: string, error?: string, is_success?: string|boolean, num_chars_out?: string|number, num_chars_read?: string|number, retry_reason?: string, seconds_elapsed?: string|number }>;
     aitabEditInitiate: GleanEventWithExtras<{ how_initiated?: string, num_tabs?: string|number, raw_content_len?: string|number }>;
     aitabLinkClick: GleanEventWithExtras<{ component_type?: string, result?: string }>;
     aitabOpen: GleanEventWithExtras<{ card_state?: string, chat_id?: string, open_target?: string }>;
@@ -327,8 +329,9 @@ interface GleanImpl {
     historyClick: GleanEventWithExtras<{ chat_id?: string, location?: string, message_seq?: string|number, position?: string|number, total?: string|number }>;
     historyDisplayed: GleanEventWithExtras<{ chat_id?: string, location?: string, message_seq?: string|number, reason?: string, total?: string|number }>;
     intentChangePreview: GleanEventWithExtras<{ chat_id?: string, current_intent?: string, location?: string, message_seq?: string|number }>;
-    journeysGenerationRun: GleanEventWithExtras<{ error_stage?: string, error_type?: string, generation_batches?: string|number, generation_batches_skipped?: string|number, journey_memory_candidates?: string|number, journeys_eligible_after?: string|number, journeys_generated?: string|number, memories_eligible?: string|number, outcome?: string, save_new?: string|number }>;
+    journeysGenerationRun: GleanEventWithExtras<{ error_stage?: string, error_type?: string, generation_batches?: string|number, generation_batches_skipped?: string|number, journey_memory_candidates?: string|number, journeys_eligible_after?: string|number, journeys_generated?: string|number, journeys_with_followups?: string|number, memories_eligible?: string|number, outcome?: string, save_new?: string|number }>;
     journeysMaintenanceRun: GleanEventWithExtras<{ error_type?: string, journeys_after?: string|number, journeys_before?: string|number, journeys_eligible_after?: string|number, journeys_removed?: string|number, outcome?: string }>;
+    largestReplyTextUpdateGap: GleanEventWithExtras<{ chat_id?: string, context_length?: string|number, context_message_count?: string|number, duration?: string|number, location?: string, message_seq?: string|number, model?: string, model_request_count?: string|number, output_tokens?: string|number, request_id?: string, tool_call_count?: string|number, turn_index?: string|number }>;
     launchCommandInvoked: GleanEventWithExtras<{ auth_provider?: string, fxa?: string|boolean, new_window?: string|boolean, trigger?: string }>;
     linkClick: GleanEventWithExtras<{ chat_id?: string, location?: string, message_seq?: string|number }>;
     llmajBasedTelemetry: GleanEventWithExtras<{ attribute_name?: string, attribute_value?: string, chat_id?: string, chat_version?: string, judge_model?: string, model?: string, record_type?: string, telemetry_name?: string, telemetry_version?: string, trigger_sampled?: string|boolean, trigger_sampling_probability?: string|number, triggers?: string, turn_number?: string|number, uniform_sampled?: string|boolean, uniform_sampling_probability?: string|number }>;
@@ -384,7 +387,7 @@ interface GleanImpl {
     tabsOpened: GleanCounter;
     timeToFirstActionLog: GleanEventWithExtras<{ chat_id?: string, context_length?: string|number, context_message_count?: string|number, latency?: string|number, location?: string, message_seq?: string|number, model?: string, request_id?: string, turn_index?: string|number }>;
     timeToFirstCharacter: GleanEventWithExtras<{ chat_id?: string, context_length?: string|number, context_message_count?: string|number, latency?: string|number, location?: string, message_seq?: string|number, model?: string, request_id?: string, turn_index?: string|number }>;
-    timeToTurnComplete: GleanEventWithExtras<{ chat_id?: string, context_length?: string|number, context_message_count?: string|number, duration?: string|number, location?: string, message_seq?: string|number, model?: string, output_tokens?: string|number, request_id?: string, tool_call_count?: string|number, turn_index?: string|number }>;
+    timeToTurnComplete: GleanEventWithExtras<{ chat_id?: string, context_length?: string|number, context_message_count?: string|number, duration?: string|number, location?: string, message_seq?: string|number, model?: string, model_request_count?: string|number, output_tokens?: string|number, request_id?: string, tool_call_count?: string|number, turn_index?: string|number }>;
     toolCall: GleanEventWithExtras<{ chat_id?: string, error?: string, location?: string, message_seq?: string|number, model?: string, prompt_version?: string, tool_name?: string }>;
     topsitesClick: GleanEventWithExtras<{ position?: string|number, visible_topsites?: string|number }>;
     topsitesEnabled: GleanBoolean;
@@ -988,7 +991,6 @@ interface GleanImpl {
     wallpaperSavedAdd: GleanEventWithExtras<{ newtab_visit_id?: string, saved_wallpaper_count?: string|number, wallpaper_source?: string }>;
     wallpaperSavedClick: GleanEventWithExtras<{ newtab_visit_id?: string, saved_wallpaper_count?: string|number, wallpaper_source?: string }>;
     wallpaperSavedRemove: GleanEventWithExtras<{ newtab_visit_id?: string, saved_wallpaper_count?: string|number, wallpaper_source?: string, was_applied?: string|boolean }>;
-    weatherChangeDisplay: GleanEventWithExtras<{ newtab_visit_id?: string, weather_display_mode?: string }>;
     weatherDetectLocation: GleanEventWithExtras<{ newtab_visit_id?: string }>;
     weatherEnabled: GleanBoolean;
     weatherImpression: GleanEventWithExtras<{ newtab_visit_id?: string }>;
@@ -1115,9 +1117,7 @@ interface GleanImpl {
   intlUiBrowserLanguage: {
     addDialog: GleanEventWithExtras<{ installId?: string, value?: string }>;
     applyMain: GleanEventNoExtras;
-    manageMain: GleanEventWithExtras<{ value?: string }>;
     reorderMain: GleanEventNoExtras;
-    searchMain: GleanEventWithExtras<{ value?: string }>;
   }
 
   networkProxySettings: {
@@ -1288,6 +1288,7 @@ interface GleanImpl {
     privateNewtabSearchbar: Record<string, GleanCounter>;
     searchbar: Record<string, GleanCounter>;
     smartbar: Record<string, GleanCounter>;
+    smartwindowActions: Record<string, GleanCounter>;
     smartwindowAssistant: Record<string, GleanCounter>;
     textSelection: Record<string, GleanCounter>;
     urlbar: Record<string, GleanCounter>;
@@ -1427,7 +1428,7 @@ interface GleanImpl {
     startupInitSession: GleanTimingDistribution;
     startupOnloadInitialWindow: GleanTimingDistribution;
     startupSessionAutoRestored: GleanEventWithExtras<{ new_tab_action?: string }>;
-    startupSessionAvailability: GleanEventWithExtras<{ clean?: string, clean_backup?: string, closed_windows?: string|number, format?: string, origin?: string, recovery?: string, recovery_backup?: string, restarted_by_os?: string|boolean, resume_from_crash?: string|boolean, resume_session_once?: string|boolean, resuming_after_os_restart?: string|boolean, startup_page_is_resume?: string|boolean, tabs?: string|number, upgrade_backup?: string, windows?: string|number }>;
+    startupSessionAvailability: GleanEventWithExtras<{ clean?: string, clean_backup?: string, clears_history_on_shutdown?: string|boolean, closed_windows?: string|number, format?: string, new_profile?: string|boolean, origin?: string, previous_push_run?: string, previous_shutdown?: string, receive_push_messages?: string|boolean, recovery?: string, recovery_backup?: string, restarted_by_os?: string|boolean, resume_from_crash?: string|boolean, resume_session_once?: string|boolean, resuming_after_os_restart?: string|boolean, startup_page_is_resume?: string|boolean, tabs?: string|number, upgrade_backup?: string, windows?: string|number }>;
     startupSessionDecision: GleanEventWithExtras<{ action?: string, init_error?: string, interstitial_reason?: string, permanent_private?: string|boolean, previous_session_crashed?: string|boolean, resume_reason?: string, session_type?: string }>;
     startupSessionOutcome: GleanEventWithExtras<{ outcome?: string }>;
     startupTimeline: Record<"sessionRestoreInitialized"|"sessionRestoreRestoring", GleanQuantity>;
@@ -1744,6 +1745,7 @@ interface GleanImpl {
   }
 
   customWidgets: {
+    changeSize: GleanEventWithExtras<{ size?: string }>;
     menuClick: GleanEventWithExtras<{ item?: string }>;
     moveToNewtab: GleanEventNoExtras;
     moveToSidebar: GleanEventNoExtras;
@@ -3987,6 +3989,8 @@ interface GleanImpl {
     onmozmousepixelscroll: GleanCounter;
     percentageStrokeWidthInSvg: GleanCounter;
     percentageStrokeWidthInSvgtext: GleanCounter;
+    permissionsPolicyHeader: GleanCounter;
+    permissionsPolicyNonEmptyAllowAttribute: GleanCounter;
     privateBrowsingCachesDelete: GleanCounter;
     privateBrowsingCachesHas: GleanCounter;
     privateBrowsingCachesKeys: GleanCounter;
@@ -4437,6 +4441,8 @@ interface GleanImpl {
     onmozmousepixelscroll: GleanCounter;
     percentageStrokeWidthInSvg: GleanCounter;
     percentageStrokeWidthInSvgtext: GleanCounter;
+    permissionsPolicyHeader: GleanCounter;
+    permissionsPolicyNonEmptyAllowAttribute: GleanCounter;
     privateBrowsingCachesDelete: GleanCounter;
     privateBrowsingCachesHas: GleanCounter;
     privateBrowsingCachesKeys: GleanCounter;
@@ -5324,6 +5330,8 @@ interface GleanImpl {
     dwritefontDelayedinitTotal: GleanTimingDistribution;
     dwritefontInitProblem: GleanCustomDistribution;
     fontCacheHit: Record<"false"|"true", GleanCounter>;
+    fontPathSetBuildTime: GleanTimingDistribution;
+    fontPathSetBuilt: GleanBoolean;
     initfacenamelists: GleanTimingDistribution;
     initotherfamilynames: GleanTimingDistribution;
     initotherfamilynamesNoDeferring: GleanTimingDistribution;
@@ -6005,12 +6013,21 @@ interface GleanImpl {
   tls: {
     authAlgorithm: Record<"dsa"|"ecdh_ecdsa"|"ecdh_rsa"|"ecdsa"|"kea_unused"|"mldsa44"|"mldsa65"|"mldsa87"|"none"|"psk"|"rsa_key_exchange"|"rsa_pss"|"rsa_sign"|"tls13_any", GleanCounter>;
     authEcdsaCurve: Record<"p256"|"p384"|"p521", GleanCounter>;
+    certChainSignatureEcdsaP256: GleanNumerator;
+    certChainSignatureEcdsaP384: GleanNumerator;
+    certChainSignatureEcdsaP521: GleanNumerator;
+    certChainSignatureMldsa44: GleanNumerator;
+    certChainSignatureMldsa65: GleanNumerator;
+    certChainSignatureMldsa87: GleanNumerator;
+    certChainSignatureRsaPkcs1: GleanNumerator;
+    certChainSignatureRsaPss: GleanNumerator;
     certificateVerifications: GleanDenominator;
     cipherSuite: GleanCustomDistribution;
     keaEcdheCurve: Record<"curve25519"|"p256"|"p384"|"p521", GleanCounter>;
     keyExchangeAlgorithm: GleanDualLabeledCounter;
     npnType: Record<"alpn"|"in0rtt"|"negotiated"|"no-overlap"|"none", GleanCounter>;
     reasonsForNotFalseStarting: Record<"cipherSuite"|"cipherSuite_kea"|"kea"|"none"|"version"|"version_cipherSuite"|"version_cipherSuite_kea"|"version_kea", GleanCounter>;
+    signatureScheme: GleanDualLabeledCounter;
   }
 
   tlsHandshake: {
@@ -6032,6 +6049,8 @@ interface GleanImpl {
   sandbox: {
     contentWin32kLockdownState: GleanQuantity;
     effectiveContentProcessLevel: GleanQuantity;
+    fontFileAllowed: GleanBoolean;
+    fontFileDenied: GleanBoolean;
     launchAttempts: Record<"gmplugin.clearkey"|"gmplugin.default"|"gmplugin.fake"|"gmplugin.widevine"|"gpu"|"rdd"|"tab.default"|"tab.file"|"utility.audio_decoding_wmf"|"utility.generic"|"utility.hw_inference"|"utility.mf_media_engine_cdm"|"utility.pkcs11_module"|"utility.windows_file_dialog"|"utility.windows_utils", GleanCounter>;
     launchFailed: GleanEventWithExtras<{ result_code?: string|number, sandbox_kind?: string, win32_error?: string|number }>;
     launchFailures: Record<"gmplugin.clearkey"|"gmplugin.default"|"gmplugin.fake"|"gmplugin.widevine"|"gpu"|"rdd"|"tab.default"|"tab.file"|"utility.audio_decoding_wmf"|"utility.generic"|"utility.hw_inference"|"utility.mf_media_engine_cdm"|"utility.pkcs11_module"|"utility.windows_file_dialog"|"utility.windows_utils", GleanCounter>;
@@ -7051,6 +7070,10 @@ interface GleanImpl {
     smallIconCount: GleanCounter;
   }
 
+  pageLanguage: {
+    languages: Record<"app_locale"|"de"|"en"|"es"|"fr"|"hi"|"other_1"|"other_2"|"other_3"|"pl"|"pt"|"zh", GleanQuantity>;
+  }
+
   places: {
     annosPagesCount: GleanCustomDistribution;
     backupsBookmarkstree: GleanTimingDistribution;
@@ -7785,6 +7808,7 @@ interface GleanImpl {
     profileId: GleanUuid;
     reason: GleanString;
     windowsBackupEnabled: GleanBoolean;
+    windowsBackupError: GleanString;
     windowsBuildNumber: GleanQuantity;
     windowsUserProfileAgeInDays: GleanQuantity;
   }
@@ -8181,6 +8205,7 @@ interface GleanImpl {
     stateCodeUnknownStage: GleanCustomDistribution;
     stateCodeUnknownStartup: GleanCustomDistribution;
     stateWriteFailure: GleanCounter;
+    statusErrorCode: GleanDualLabeledCounter;
     statusErrorCodeCompleteStage: GleanCustomDistribution;
     statusErrorCodeCompleteStartup: GleanCustomDistribution;
     statusErrorCodePartialStage: GleanCustomDistribution;
@@ -8244,7 +8269,6 @@ interface GleanImpl {
     pointingDevices: Record<"mouse"|"pen"|"touch", GleanBoolean>;
     imeNameOnWindows: Record<string, GleanBoolean>;
     imeNameOnWindowsInsertedCrlf: Record<string, GleanBoolean>;
-    jumpListShellCall: Record<"abort_list"|"add_user_tasks"|"append_category"|"append_known_category"|"begin_list"|"clear_recents"|"commit_list"|"delete_list"|"set_app_id"|"setup"|"teardown", GleanTimingDistribution>;
   }
 
   gfxFeatures: {
