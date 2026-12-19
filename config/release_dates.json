@@ -317,6 +317,12 @@
       "release_date": 1795435382876,
       "esr_version": "128",
       "firefox_version": "160"
+    },
+    "1.51.0": {
+      "version": "1.51.0",
+      "release_date": 1797668501850,
+      "esr_version": "128",
+      "firefox_version": "162"
     }
   }
 }
