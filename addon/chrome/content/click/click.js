@@ -1106,7 +1106,7 @@ var TabmixContext = {
       "disabled",
       tabsCount == 1 || Tabmix.singleWindowMode || null
     );
-    Tabmix.setItem("tm-mergeWindowsTab", "disabled", isOneWindow);
+    Tabmix.setItem("tm-mergeWindowsTab", "disabled", isOneWindow || null);
 
     if (Tabmix.rtl) {
       cIndex = tabsCount - 1 - cIndex;
