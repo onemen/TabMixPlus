@@ -1469,6 +1469,7 @@ declare namespace ShortcutsModule {
   type Lazy = Pick<KnownModulesImports, "getGlobal"> & {
     PlatformKeys: nsIStringBundle;
     Keys: nsIStringBundle;
+    KeysL10n: Localization;
   };
 
   interface KeyElement extends Element {
@@ -1544,6 +1545,7 @@ declare namespace ShortcutsModule {
   function getPref(name: string): string;
   function setPref(name: string, value: string): void;
   function getPlatformKeys(key: string): string;
+  function getKeycodeLabel(keycode: string): string;
 }
 
 declare namespace SlideshowModule {

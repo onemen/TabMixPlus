@@ -1,4 +1,5 @@
 import {TabmixSvc} from "chrome://tabmix-resource/content/TabmixSvc.sys.mjs";
+import {isVersion} from "chrome://tabmix-resource/content/BrowserVersion.sys.mjs";
 import {AppConstants} from "resource://gre/modules/AppConstants.sys.mjs";
 
 const NS_XUL = "http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul";
@@ -18,6 +19,11 @@ ChromeUtils.defineLazyGetter(lazy, "PlatformKeys", () => {
 
 ChromeUtils.defineLazyGetter(lazy, "Keys", () => {
   return Services.strings.createBundle("chrome://global/locale/keys.properties");
+});
+
+// bug 1733493 - migrate keys.properties and platformKeys.properties to Fluent
+ChromeUtils.defineLazyGetter(lazy, "KeysL10n", () => {
+  return new Localization(["toolkit/global/keys.ftl"], true);
 });
 
 export const ShortcutsKeys = {
@@ -846,13 +852,56 @@ function getFormattedKey(key) {
     }
   }
   if (key.keycode) {
-    try {
-      val += lazy.Keys.GetStringFromName(key.keycode);
-    } catch {
-      val += "<" + key.keycode + ">";
-    }
+    val += getKeycodeLabel(key.keycode);
   }
   return val;
+}
+
+/** @type {Record<string, string>} */
+const platformKeysL10nIds = {
+  VK_SHIFT: "keyboard-key-shift",
+  VK_ALT: "keyboard-key-alt",
+  VK_CONTROL: "keyboard-key-control",
+  VK_COMMAND_OR_WIN: "keyboard-key-command-or-win",
+  MODIFIER_SEPARATOR: "keyboard-key-modifier-separator",
+};
+
+/** @type {Record<string, string>} */
+const keyL10nIds = {
+  VK_UP: "keyboard-key-up",
+  VK_DOWN: "keyboard-key-down",
+  VK_LEFT: "keyboard-key-left",
+  VK_RIGHT: "keyboard-key-right",
+  VK_PAGE_UP: "keyboard-key-page-up",
+  VK_PAGE_DOWN: "keyboard-key-page-down",
+  VK_HOME: "keyboard-key-home",
+  VK_END: "keyboard-key-end",
+  VK_TAB: "keyboard-key-tab",
+  VK_BACK: "keyboard-key-backspace",
+  VK_DELETE: "keyboard-key-delete",
+  VK_ESCAPE: "keyboard-key-escape",
+  VK_INSERT: "keyboard-key-insert",
+  VK_RETURN: "keyboard-key-return",
+};
+
+/** @type {typeof ShortcutsModule.getKeycodeLabel} */
+function getKeycodeLabel(keycode) {
+  if (!isVersion(1640)) {
+    try {
+      return lazy.Keys.GetStringFromName(keycode);
+    } catch {
+      return "<" + keycode + ">";
+    }
+  }
+
+  const l10nId = keyL10nIds[keycode];
+  const label = l10nId && lazy.KeysL10n.formatValueSync(l10nId);
+  if (label) {
+    return label;
+  }
+
+  // Function keys (F1, F2, ...) are not localized.
+  return /^VK_F\d+$/.test(keycode) ? keycode.replace(/^VK_/, "") : "<" + keycode + ">";
 }
 
 /*
@@ -868,14 +917,22 @@ function getPlatformKeys(key) {
   }
 
   let val = gPlatformKeys[key];
-  if (val) {
+  if (val !== undefined) {
     return val;
   }
 
-  if (key != "VK_ACCEL") {
-    val = lazy.PlatformKeys.GetStringFromName(key);
-  } else {
+  if (key == "VK_ACCEL") {
     val = getPlatformKeys("VK_" + getPlatformAccel().toUpperCase());
+  } else if (isVersion(1640)) {
+    if (key == "MODIFIER_SEPARATOR" && AppConstants.platform == "macosx") {
+      // macOS displays no separator between modifiers
+      val = "";
+    } else {
+      const l10nId = platformKeysL10nIds[key];
+      val = (l10nId && lazy.KeysL10n.formatValueSync(l10nId)) || "";
+    }
+  } else {
+    val = lazy.PlatformKeys.GetStringFromName(key) ?? "";
   }
 
   return (gPlatformKeys[key] = val);
