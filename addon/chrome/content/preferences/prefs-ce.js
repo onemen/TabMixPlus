@@ -1320,13 +1320,22 @@ class PrefWindow extends MozXULElement {
     updateAttribute("role", "dialog");
 
     // get close button label
-    MozXULElement.insertFTLIfNeeded("toolkit/printing/printPreview.ftl");
     const closeButton = this.querySelector("button[dlgtype='cancel']");
-    document.l10n?.setAttributes(closeButton, "printpreview-close");
-    document.l10n?.translateElements([closeButton]).then(() => {
-      updateAttribute("closebuttonlabel", closeButton.getAttribute("label") ?? "");
-      updateAttribute("closebuttonaccesskey", closeButton.getAttribute("accesskey") ?? "");
-    });
+    if (Tabmix.isVersion(1630)) {
+      // bug 2097695 - printpreview-close was removed from printPreview.ftl
+      MozXULElement.insertFTLIfNeeded("toolkit/printing/printUI.ftl");
+      document.l10n?.formatValue("printui-close-button").then(label => {
+        updateAttribute("closebuttonlabel", label ?? "");
+        updateAttribute("closebuttonaccesskey", "C");
+      });
+    } else {
+      MozXULElement.insertFTLIfNeeded("toolkit/printing/printPreview.ftl");
+      document.l10n?.setAttributes(closeButton, "printpreview-close");
+      document.l10n?.translateElements([closeButton]).then(() => {
+        updateAttribute("closebuttonlabel", closeButton.getAttribute("label") ?? "");
+        updateAttribute("closebuttonaccesskey", closeButton.getAttribute("accesskey") ?? "");
+      });
+    }
 
     const eventTypes = [
       "dialogaccept",
